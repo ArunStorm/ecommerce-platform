@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import com.arun.ecommerce.order_service.dto.CreateOrderRequest;
+import com.arun.ecommerce.order_service.dto.OrderResponse;
 import com.arun.ecommerce.order_service.entity.Order;
 import com.arun.ecommerce.order_service.entity.OrderStatus;
 import com.arun.ecommerce.order_service.exception.OrderNotFoundException;
@@ -23,11 +24,18 @@ public class OrderServiceImpl implements  OrderService {
     }
 
     @Override
-    public Order getOrderById(UUID id) 
+    public OrderResponse getOrderById(UUID id) 
     {
 
-        return orderRepository.findById(id)
+        Order order = orderRepository.findById(id)
                 .orElseThrow(() ->new OrderNotFoundException("Order not found"));
+
+        OrderResponse response = new OrderResponse();
+        response.setOrderId(order.getId());
+        response.setAmount(order.getAmount());
+        response.setStatus(order.getStatus());
+
+        return response;
     }
 
     @Override

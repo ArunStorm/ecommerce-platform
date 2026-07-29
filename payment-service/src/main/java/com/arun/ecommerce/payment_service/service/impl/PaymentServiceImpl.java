@@ -5,10 +5,15 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.arun.ecommerce.payment_service.client.OrderClient;
 import com.arun.ecommerce.payment_service.dto.CreatePaymentRequest;
+import com.arun.ecommerce.payment_service.dto.OrderResponse;
 import com.arun.ecommerce.payment_service.dto.PaymentResponse;
 import com.arun.ecommerce.payment_service.entity.Payment;
 import com.arun.ecommerce.payment_service.entity.PaymentStatus;
+import com.arun.ecommerce.payment_service.exception.AmountMismatchException;
+import com.arun.ecommerce.payment_service.exception.InvalidOrderException;
+import com.arun.ecommerce.payment_service.exception.OrderNotEligibleException;
 import com.arun.ecommerce.payment_service.repository.PaymentRepository;
 import com.arun.ecommerce.payment_service.service.PaymentService;
 
@@ -17,23 +22,26 @@ public class PaymentServiceImpl implements PaymentService
 {
 
     private final PaymentRepository paymentRepository;
+    private final OrderClient orderClient;
 
-    public PaymentServiceImpl(PaymentRepository paymentRepository) 
+    public PaymentServiceImpl(PaymentRepository paymentRepository,OrderClient orderClient)
     {
         this.paymentRepository = paymentRepository;
+        this.orderClient = orderClient;        
     }
 
     @Override
     public PaymentResponse initiatePayment(CreatePaymentRequest request)
     {
-        
-        validateRequest(request);
+        OrderResponse orderResponse = orderClient.getOrderById(request.getOrderId());
+
+        validateRequest(request,orderResponse);
 
         Payment payment = new Payment();
 
         payment.setOrderId(request.getOrderId());
         payment.setPaymentId(UUID.randomUUID());
-        payment.setAmount(request.getAmount());
+        payment.setAmount(orderResponse.getAmount());
         payment.setPaymentMethod(request.getPaymentMethod());
         payment.setAttemptNumber(1);
         payment.setStatus(PaymentStatus.INITIATED);
@@ -57,7 +65,7 @@ public class PaymentServiceImpl implements PaymentService
         return response;
     }
 
-    private void validateRequest(CreatePaymentRequest request)
+    private void validateRequest(CreatePaymentRequest request,OrderResponse orderResponse)
     {
         if(request == null)
         {
@@ -66,7 +74,7 @@ public class PaymentServiceImpl implements PaymentService
 
         if(request.getOrderId() == null)
         {
-            throw new RuntimeException("Order Id is Mandatory");
+            throw new InvalidOrderException("Order Id is Mandatory");
         }
 
         if(request.getPaymentMethod()==null)
@@ -74,9 +82,21 @@ public class PaymentServiceImpl implements PaymentService
             throw new RuntimeException("Payment Method is Mandatory");
         }
 
+        
+
         if(request.getAmount() == null || request.getAmount().signum() <= 0)
         {
             throw new RuntimeException("Order amount is invalid");
+        }
+
+        if(orderResponse.getAmount().compareTo(request.getAmount()) != 0)
+        {
+            throw new AmountMismatchException("Amount Mismatch");
+        }
+
+        if(!"PENDING_PAYMENT".equals(orderResponse.getStatus()))
+        {
+            throw new OrderNotEligibleException("Order is not eligible for payment");
         }
     }
 

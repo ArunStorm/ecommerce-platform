@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.arun.ecommerce.order_service.dto.CreateOrderRequest;
+import com.arun.ecommerce.order_service.dto.OrderResponse;
 import com.arun.ecommerce.order_service.entity.Order;
 import com.arun.ecommerce.order_service.service.OrderService;
 
@@ -35,7 +36,7 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    public Order getOrder(@PathVariable UUID id) 
+    public OrderResponse getOrder(@PathVariable UUID id) 
     {
         return orderService.getOrderById(id);
     }

@@ -20,4 +20,6 @@ public class CreatePaymentRequest {
     @NotBlank
     private PaymentMethod paymentMethod;
 
+    private String status;
+
 }
