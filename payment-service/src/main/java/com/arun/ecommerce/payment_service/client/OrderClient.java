@@ -8,6 +8,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import com.arun.ecommerce.payment_service.dto.OrderResponse;
+import com.arun.ecommerce.payment_service.dto.UpdateOrderStatusRequest;
 import com.arun.ecommerce.payment_service.exception.OrderServiceUnavailableException;
 
 @Component
@@ -37,6 +38,15 @@ public class OrderClient {
         {
             throw new OrderServiceUnavailableException("Failed to fetch order details for orderId: " + orderId);
         }        
+    }
+
+    public void updateOrderStatus(UUID orderId, UpdateOrderStatusRequest request)
+    {
+        restClient.put()
+                  .uri(orderServiceBaseUrl+"/orders/{id}/status",orderId)
+                  .body(request)
+                  .retrieve()
+                  .toBodilessEntity();
     }
 
 }

@@ -9,6 +9,7 @@ import com.arun.ecommerce.payment_service.client.OrderClient;
 import com.arun.ecommerce.payment_service.dto.CreatePaymentRequest;
 import com.arun.ecommerce.payment_service.dto.OrderResponse;
 import com.arun.ecommerce.payment_service.dto.PaymentResponse;
+import com.arun.ecommerce.payment_service.dto.UpdateOrderStatusRequest;
 import com.arun.ecommerce.payment_service.entity.Payment;
 import com.arun.ecommerce.payment_service.entity.PaymentStatus;
 import com.arun.ecommerce.payment_service.exception.AmountMismatchException;
@@ -54,15 +55,54 @@ public class PaymentServiceImpl implements PaymentService
 
         Payment savedPayment = paymentRepository.save(payment);
 
+        boolean paymentSuccessful = paymentProcess(savedPayment);
+
+        if (paymentSuccessful)
+        {
+            savedPayment.setStatus(PaymentStatus.SUCCESS);
+            savedPayment.setUpdatedBy("SYSTEM");
+            savedPayment.setUpdatedTime(LocalDateTime.now());
+
+            paymentRepository.save(savedPayment);
+
+            UpdateOrderStatusRequest statusRequest = new UpdateOrderStatusRequest();
+            statusRequest.setOrderStatus("PAYMENT_COMPLETED");
+
+            orderClient.updateOrderStatus(savedPayment.getOrderId(),statusRequest);
+        }
+        else
+        {
+            savedPayment.setStatus(PaymentStatus.FAILED);
+            savedPayment.setFailureReason("Payment processing failed");
+            savedPayment.setUpdatedBy("SYSTEM");
+            savedPayment.setUpdatedTime(LocalDateTime.now());
+
+            paymentRepository.save(savedPayment);
+        }
+
         PaymentResponse response = new PaymentResponse();
 
         response.setPaymentId(savedPayment.getPaymentId());
         response.setOrderId(savedPayment.getOrderId());
         response.setStatus(savedPayment.getStatus());
         response.setAttemptNumber(savedPayment.getAttemptNumber());
-        response.setMessage("Payment Initiated ");
+
+        if (paymentSuccessful)
+        {
+            response.setMessage("Payment completed successfully");
+        }
+        else
+        {
+            response.setMessage("Payment failed");
+        }
 
         return response;
+    }
+
+    private boolean paymentProcess(Payment payment)
+    {
+        // Simulating payment gateway processing
+        return true;
     }
 
     private void validateRequest(CreatePaymentRequest request,OrderResponse orderResponse)

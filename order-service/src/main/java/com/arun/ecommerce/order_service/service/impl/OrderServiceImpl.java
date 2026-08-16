@@ -1,6 +1,7 @@
 package com.arun.ecommerce.order_service.service.impl;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -39,6 +40,21 @@ public class OrderServiceImpl implements  OrderService {
     }
 
     @Override
+    public List<OrderResponse> getOrders()
+    {
+        return orderRepository.findAll()
+                .stream()
+                .map(order -> {
+                    OrderResponse response = new OrderResponse();
+                    response.setOrderId(order.getId());
+                    response.setAmount(order.getAmount());
+                    response.setStatus(order.getStatus());
+                    return response;
+                })
+                .toList();
+    }
+
+    @Override
     public Order createOrder(CreateOrderRequest request)
     {
         Order order = new Order();
@@ -59,6 +75,17 @@ public class OrderServiceImpl implements  OrderService {
 
         return orderRepository.save(order);
 
+    }
+
+    @Override
+    public void updateOrderStatus(UUID orderId, OrderStatus orderStatus) 
+    {
+        Order order = orderRepository.findById(orderId)
+                            .orElseThrow( ()-> new OrderNotFoundException("Order not found"+orderId));
+                            
+        order.setStatus(orderStatus);
+        
+        orderRepository.save(order);
     }
 
 }
